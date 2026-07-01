@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: reflex-untangle-your-problem
+    runtime: python
+    pythonVersion: 3.12
+    buildCommand: pip install -r requirements.txt && reflex build
+    startCommand: reflex run --env prod --loglevel info
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
