@@ -1,0 +1,9 @@
+───────────────────────────── Starting Reflex App ──────────────────────────────
+Warning: Unable to bind to :3000 due to: [Errno 48] Address already in use.
+Warning: Unable to bind to :3001 due to: [Errno 48] Address already in use.
+Info: The fullstack will run on port 3002.
+Compiling: ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 17/16 0:00:00
+Creating Production Build:  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 4/4 0:00:01
+───────────────────────────────── App Running ──────────────────────────────────
+App running at: http://0.0.0.0:3002/
+[14:11:56] Reflex app stopped.                                    console.py:231

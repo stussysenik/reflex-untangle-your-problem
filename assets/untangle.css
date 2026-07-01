@@ -1,0 +1,225 @@
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Shadows+Into+Light&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Special+Elite&family=Rubik+Spray+Paint&display=swap');
+
+/* NASA / Swiss Style — engineering grid, precise selection, minimal chrome. */
+.untangle-stage {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 2.5vh, 1.25rem);
+  padding: clamp(0.75rem, 4vw, 2rem);
+  background-color: #ffffff;
+  color: #000000;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-size: 24px 24px;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+}
+
+::selection {
+  background: #CCFF00;
+  color: #000000;
+}
+
+/* Ultra-minimal scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #e5e5e5 transparent;
+}
+.custom-scrollbar::-webkit-scrollbar { width: 3px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background-color: #e5e5e5; border-radius: 0; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #000000; }
+
+/*
+  FOLDING-PAPER DECK — one square "sheet" at a time, one action per sheet.
+    .untangle-stage  centers the sheet, owns outer spacing
+    .paper           the square; single source of truth for size via --edge; clips content
+    .paper__sheet    absolutely fills the square; flex column; scrolls only where a child opts in
+    .sheet-flow      vertical rhythm for a sheet's content
+  --edge = min(width, height, cap) so the square fits BOTH axes. Inner type/space
+  scale to the sheet via container query units (cqi).
+*/
+.paper {
+  --edge: min(100vw - 3rem, 100svh - 8rem, 34rem);
+  position: relative;
+  inline-size: var(--edge);
+  block-size: var(--edge);
+  background: #fff;
+  border: 2px solid #000;
+  box-shadow: 8px 8px 0 0 #000;
+  container: paper / inline-size;
+  perspective: 1400px;
+}
+
+.paper__sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1rem, 6cqi, 2rem);
+  overflow: hidden;
+  outline: none;
+}
+
+.paper__sheet--folding {
+  will-change: transform, opacity;
+  animation: paper-fold 0.5s linear(
+    0, 0.022, 0.082, 0.171, 0.286, 0.418, 0.557, 0.69,
+    0.806, 0.898, 0.962, 0.998, 1.008, 1.006, 1.001, 1
+  );
+}
+
+@keyframes paper-fold {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.sheet-flow {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.6rem, 3cqi, 1.1rem);
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+/* Fold controls */
+.fold-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.fold-nav button {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 2px solid #000;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.fold-nav button:hover:not(:disabled) { background: #000; color: #fff; }
+.fold-nav button:disabled { opacity: 0.25; cursor: not-allowed; }
+.fold-nav__active { color: #000; }
+.fold-nav__dim { color: rgba(0, 0, 0, 0.3); }
+.fold-nav__sep { color: rgba(0, 0, 0, 0.3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .paper__sheet--folding { animation: none; }
+}
+
+/*
+  DUO — the success state: two side-by-side panes (Itinerary | Source trace).
+  Each pane reuses the paper idiom with its own inline-size container so cqi type
+  scales per-pane. Below 1024px the panes stack and the page scrolls.
+*/
+.duo {
+  --pane-h: min(100svh - 7rem, 40rem);
+  inline-size: min(100vw - 3rem, 62rem);
+  block-size: var(--pane-h);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.duo__pane {
+  position: relative;
+  min-block-size: 0;
+  display: flex;
+  background: #fff;
+  border: 2px solid #000;
+  box-shadow: 8px 8px 0 0 #000;
+  padding: clamp(1rem, 5cqi, 1.75rem);
+  overflow: hidden;
+  container: paper / inline-size;
+}
+.duo__pane > .sheet-flow { inline-size: 100%; }
+
+.duo__pane--enter {
+  will-change: transform, opacity;
+  animation: paper-fold 0.5s linear(
+    0, 0.022, 0.082, 0.171, 0.286, 0.418, 0.557, 0.69,
+    0.806, 0.898, 0.962, 0.998, 1.008, 1.006, 1.001, 1
+  ) both;
+}
+.duo__pane--enter:last-child { animation-delay: 0.08s; }
+
+@media (max-width: 1023px) {
+  .duo {
+    grid-template-columns: 1fr;
+    block-size: auto;
+    inline-size: min(100vw - 2rem, 34rem);
+    gap: clamp(0.75rem, 2.5vh, 1.25rem);
+  }
+  .duo__pane { min-block-size: min(70svh, 30rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duo__pane--enter { animation: none; }
+}
+
+/* Loading beat glyphs fold in the same way. */
+.beat-enter {
+  animation: paper-fold 0.4s ease-out both;
+}
+
+/*
+  PRINT — the active sheet flows naturally onto the page, unclipped, without the
+  square frame or fold chrome.
+*/
+@media print {
+  @page { margin: 1.5cm; }
+  body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .untangle-stage {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    background-image: none !important;
+  }
+  .no-print { display: none !important; }
+  .paper, .duo, .duo__pane {
+    inline-size: 100% !important;
+    block-size: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    container-type: normal !important;
+    perspective: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .duo { display: block !important; }
+  .duo__pane { margin-block-end: 1.5rem; }
+  .duo__pane--enter { animation: none !important; }
+  .paper__sheet {
+    position: static !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    animation: none !important;
+  }
+  .sheet-flow { block-size: auto !important; }
+  .print-expand {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+}
+
+h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  hyphens: auto;
+}
