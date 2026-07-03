@@ -21,7 +21,7 @@ from .schema import Menu
 load_dotenv(Path(__file__).resolve().parent.parent / ".env.local")
 
 CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions"
-CEREBRAS_MODEL = "llama-3.3-70b"
+CEREBRAS_MODEL = "gemma-4-31b"
 # NIM inference is fast, but the shared endpoint can queue a request for tens of
 # seconds before the first byte arrives — give it a generous read window so a warm
 # demo never trips a false timeout (the loading UI covers the wait).
@@ -74,7 +74,6 @@ async def untangle(text: str) -> Menu:
         "model": CEREBRAS_MODEL,
         "temperature": 0.0,
         "max_tokens": 2048,
-        "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"Brain dump:\n{text}"},
@@ -109,6 +108,12 @@ async def untangle(text: str) -> Menu:
     content = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
     if not content:
         raise RuntimeError("Empty content from API")
+    
+    # Strip markdown if present
+    if content.strip().startswith("```json"):
+        content = content.strip()[7:].strip()
+        if content.endswith("```"):
+            content = content[:-3].strip()
 
     return Menu.model_validate(json.loads(content))
 
