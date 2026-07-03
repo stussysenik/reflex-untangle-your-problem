@@ -20,8 +20,8 @@ from .schema import Menu
 # Load NIM credentials from .env.local (co-located with the project root).
 load_dotenv(Path(__file__).resolve().parent.parent / ".env.local")
 
-NIM_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
-NIM_MODEL = "meta/llama-3.3-70b-instruct"
+CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions"
+CEREBRAS_MODEL = "llama-3.3-70b"
 # NIM inference is fast, but the shared endpoint can queue a request for tens of
 # seconds before the first byte arrives — give it a generous read window so a warm
 # demo never trips a false timeout (the loading UI covers the wait).
@@ -59,20 +59,20 @@ Rules:
 - Return ONLY the JSON object above. No markdown, no extra text."""
 
 
-def resolve_nim_key() -> str:
-    """The API key, tolerant of either env var name used across the fleet."""
-    return os.environ.get("NIM_API_KEY") or os.environ.get("NVIDIA_NIM_API_KEY") or ""
+def resolve_api_key() -> str:
+    """The API key for Cerebras."""
+    return os.environ.get("CEREBRAS_API_KEY") or ""
 
 
 async def untangle(text: str) -> Menu:
     """Deconstruct a brain dump into a validated Menu via NVIDIA NIM."""
-    key = resolve_nim_key()
+    key = resolve_api_key()
     if not key:
-        raise RuntimeError("NIM_API_KEY not configured")
+        raise RuntimeError("CEREBRAS_API_KEY not configured")
 
     payload = {
-        "model": NIM_MODEL,
-        "temperature": 0.25,
+        "model": CEREBRAS_MODEL,
+        "temperature": 0.0,
         "max_tokens": 2048,
         "response_format": {"type": "json_object"},
         "messages": [
@@ -89,10 +89,10 @@ async def untangle(text: str) -> Menu:
         res = None
         for attempt in range(MAX_ATTEMPTS):
             try:
-                res = await client.post(NIM_URL, headers=headers, json=payload)
+                res = await client.post(CEREBRAS_URL, headers=headers, json=payload)
             except httpx.TimeoutException:
                 if attempt == MAX_ATTEMPTS - 1:
-                    raise RuntimeError("NIM request timed out. The endpoint is busy — please try again.")
+                    raise RuntimeError("API request timed out. The endpoint is busy — please try again.")
                 await asyncio.sleep(RETRY_BACKOFF_S[attempt])
                 continue
             # 503 = shared endpoint at capacity; retry into a free slot.
@@ -103,12 +103,12 @@ async def untangle(text: str) -> Menu:
 
     assert res is not None  # loop always assigns or raises
     if res.status_code != 200:
-        raise RuntimeError(f"NIM {res.status_code}: {res.text[:200]}")
+        raise RuntimeError(f"CEREBRAS API {res.status_code}: {res.text[:200]}")
 
     data = res.json()
     content = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
     if not content:
-        raise RuntimeError("Empty content from NIM")
+        raise RuntimeError("Empty content from API")
 
     return Menu.model_validate(json.loads(content))
 
