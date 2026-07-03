@@ -213,6 +213,16 @@ class State(rx.State):
         self.fold = 1
 
     @rx.event
+    def go_to_edit(self):
+        self.phase = "idle"
+        self.fold = 1
+
+    @rx.event
+    def view_results(self):
+        if self.items:
+            self.phase = "success"
+
+    @rx.event
     def next_fold(self):
         self.fold = min(self.current_fold + 1, self.deck_len - 1)
 

@@ -138,16 +138,29 @@ def render_compose() -> rx.Component:
             debounce_timeout=150,
         ),
         rx.el.div(
-            rx.el.span(
-                SUBMIT_HINT,
-                class_name="text-[10px] font-mono uppercase tracking-widest text-gray-400 hidden sm:inline",
+            rx.cond(
+                State.items,
+                rx.el.button(
+                    rx.el.span("View Itinerary"),
+                    _arrow(),
+                    on_click=State.view_results,
+                    class_name="group inline-flex items-center justify-center gap-2 px-4 py-2 border-2 border-black font-mono font-bold text-xs uppercase tracking-tight transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.98] cursor-pointer bg-white text-black hover:bg-black hover:text-white",
+                ),
+                rx.fragment(),
             ),
-            rx.el.button(
-                rx.el.span("Untangle"),
-                _arrow(State.is_input_valid),
-                on_click=State.deconstruct,
-                disabled=~State.is_input_valid,
-                class_name=rx.cond(State.is_input_valid, BTN_ENABLED, BTN_DISABLED),
+            rx.el.div(
+                rx.el.span(
+                    SUBMIT_HINT,
+                    class_name="text-[10px] font-mono uppercase tracking-widest text-gray-400 hidden sm:inline mr-3",
+                ),
+                rx.el.button(
+                    rx.el.span("Untangle"),
+                    _arrow(State.is_input_valid),
+                    on_click=State.deconstruct,
+                    disabled=~State.is_input_valid,
+                    class_name=rx.cond(State.is_input_valid, BTN_ENABLED, BTN_DISABLED),
+                ),
+                class_name="flex items-center gap-3 ml-auto",
             ),
             class_name="mt-auto pt-3 flex items-center justify-between gap-3 border-t border-black/10",
         ),
@@ -382,10 +395,18 @@ def render_itinerary() -> rx.Component:
                 ),
                 class_name="flex flex-col gap-1",
             ),
-            rx.el.button(
-                "[ New ]",
-                on_click=State.start_over,
-                class_name="no-print font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors",
+            rx.el.div(
+                rx.el.button(
+                    "[ Edit ]",
+                    on_click=State.go_to_edit,
+                    class_name="no-print font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors mr-3",
+                ),
+                rx.el.button(
+                    "[ New ]",
+                    on_click=State.start_over,
+                    class_name="no-print font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors",
+                ),
+                class_name="flex gap-2"
             ),
             class_name="flex justify-between items-end pb-3 border-b-2 border-black",
         ),
@@ -495,7 +516,7 @@ def render_error() -> rx.Component:
         rx.el.p(State.error, class_name="font-mono text-xs text-gray-500 break-words"),
         rx.el.button(
             rx.el.span("Try Again"),
-            on_click=State.start_over,
+            on_click=State.go_to_edit,
             class_name=BTN_ENABLED,
         ),
         class_name="sheet-flow items-start justify-center",
