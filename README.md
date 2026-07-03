@@ -1,13 +1,13 @@
 # Untangle Your Problem
 
 A [Reflex](https://reflex.dev) (full-stack Python) port of the original React app.
-It takes a tangled problem you type in and uses NVIDIA NIM (Llama 3.3 70B) to
+It takes a tangled problem you type in and uses Cerebras (Llama 3.3 70B) to
 break it down into clear, actionable steps.
 
 ## Prerequisites
 
 - **Python 3.12** (the checked-in `.venv` points at `3.12.1` via pyenv)
-- An **NVIDIA NIM API key** (`build.nvidia.com`)
+- An **Cerebras API key** (`api.cerebras.ai`)
 - **Node.js** — Reflex installs/manages a frontend toolchain on first run
 
 ## 1. Set up the environment
@@ -42,10 +42,10 @@ by `generate.py` via `python-dotenv`). Create it if it doesn't exist:
 
 ```bash
 # .env.local
-NVIDIA_NIM_API_KEY=nvapi-your-key-here
+CEREBRAS_API_KEY=csk-your-key-here
 ```
 
-Either `NVIDIA_NIM_API_KEY` or `NIM_API_KEY` works — the app checks both.
+Ensure you have `CEREBRAS_API_KEY` set.
 Without a valid key the UI loads but generation requests will fail.
 
 ## 3. Run the app
@@ -83,12 +83,12 @@ reflex run --loglevel debug    # verbose logs for debugging
 ```
 rxconfig.py                              # Reflex config (app name, Tailwind theme, plugins)
 requirements.txt                         # Python deps
-.env.local                               # NVIDIA NIM API key (not committed)
+.env.local                               # Cerebras API key (not committed)
 reflex_untangle_your_problem/
   reflex_untangle_your_problem.py        # app entry / page composition
   components.py                           # UI components
   state.py                               # rx.State — app state & event handlers
-  generate.py                            # NVIDIA NIM client (httpx, retry/backoff)
+  generate.py                            # Cerebras client (httpx, retry/backoff)
   creative.py                            # creative-mode prompt logic
   schema.py                              # typed data models
 ```
@@ -98,7 +98,7 @@ reflex_untangle_your_problem/
 - **`reflex: command not found`** — the venv isn't active. Use `source .venv/bin/activate`
   or call `.venv/bin/reflex` directly.
 - **Generation returns nothing / 401** — check `.env.local` has a valid key.
-- **503 from NIM** — the model can be briefly unavailable; the client already
+- **503 from API** — the model can be briefly unavailable; the client already
   retries with backoff (`MAX_ATTEMPTS = 3`), so retry the request.
 - **Stale frontend / weird build state** — stop the server, delete the `.web`
   build cache, and run again: `rm -rf .web && reflex run`.
