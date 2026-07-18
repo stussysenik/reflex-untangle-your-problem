@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from .state import MAX_WORDS, Chunk, EventRow, Item, State
+from .state import MAX_WORDS, Chunk, EventRow, HistoryEntry, Item, State
 
 # --- Icons (raw SVG for exact fidelity) ------------------------------------
 
@@ -138,15 +138,23 @@ def render_compose() -> rx.Component:
             debounce_timeout=150,
         ),
         rx.el.div(
-            rx.cond(
-                State.items,
-                rx.el.button(
-                    rx.el.span("View Itinerary"),
-                    _arrow(),
-                    on_click=State.view_results,
-                    class_name="group inline-flex items-center justify-center gap-2 px-4 py-2 border-2 border-black font-mono font-bold text-xs uppercase tracking-tight transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.98] cursor-pointer bg-white text-black hover:bg-black hover:text-white",
+            rx.el.div(
+                rx.cond(
+                    State.items,
+                    rx.el.button(
+                        rx.el.span("View Itinerary"),
+                        _arrow(),
+                        on_click=State.view_results,
+                        class_name="group inline-flex items-center justify-center gap-2 px-4 py-2 border-2 border-black font-mono font-bold text-xs uppercase tracking-tight transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.98] cursor-pointer bg-white text-black hover:bg-black hover:text-white mr-3",
+                    ),
+                    rx.fragment(),
                 ),
-                rx.fragment(),
+                rx.el.button(
+                    "[ History ]",
+                    on_click=State.goto_history,
+                    class_name="font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors cursor-pointer",
+                ),
+                class_name="flex items-center",
             ),
             rx.el.div(
                 rx.el.span(
@@ -376,6 +384,7 @@ def _menu_card(item: Item, index: rx.Var) -> rx.Component:
         ),
         on_mouse_enter=State.set_active(item.id),
         on_mouse_leave=State.clear_active,
+        id=item.id,
         class_name="cursor-pointer",
     )
 
@@ -397,14 +406,19 @@ def render_itinerary() -> rx.Component:
             ),
             rx.el.div(
                 rx.el.button(
+                    "[ History ]",
+                    on_click=State.goto_history,
+                    class_name="no-print font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors mr-3 cursor-pointer",
+                ),
+                rx.el.button(
                     "[ Edit ]",
                     on_click=State.go_to_edit,
-                    class_name="no-print font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors mr-3",
+                    class_name="no-print font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors mr-3 cursor-pointer",
                 ),
                 rx.el.button(
                     "[ New ]",
                     on_click=State.start_over,
-                    class_name="no-print font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors",
+                    class_name="no-print font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors cursor-pointer",
                 ),
                 class_name="flex gap-2"
             ),
@@ -477,12 +491,14 @@ def _chunk_span(chunk: Chunk) -> rx.Component:
             rx.fragment(),
         ),
         on_mouse_enter=State.hover_chunk(chunk.item_id),
+        on_focus=State.hover_chunk(chunk.item_id),
+        tab_index=rx.cond(is_hi, 0, -1),
         class_name=rx.cond(
             is_active,
-            "cursor-pointer bg-insight text-black font-bold px-0.5",
+            "cursor-pointer bg-insight text-black font-bold px-0.5 outline-none focus:ring-2 focus:ring-black",
             rx.cond(
                 is_hi,
-                "cursor-pointer text-black font-semibold border-b-2 border-black hover:bg-gray-100",
+                "cursor-pointer text-black font-semibold border-b-2 border-black hover:bg-gray-100 outline-none focus:bg-gray-100",
                 "cursor-pointer text-gray-400",
             ),
         ),
@@ -501,6 +517,81 @@ def render_source() -> rx.Component:
                 class_name="font-typewriter text-[clamp(0.8rem,3.4cqi,1rem)] leading-loose whitespace-pre-wrap",
             ),
             class_name="flex-grow min-h-0 overflow-y-auto custom-scrollbar pr-1 print-expand",
+        ),
+        class_name="sheet-flow",
+    )
+
+
+def _history_card(run: HistoryEntry) -> rx.Component:
+    return rx.el.div(
+        rx.el.div(
+            rx.el.div(
+                rx.el.span(
+                    run.timestamp_str,
+                    class_name="font-mono text-xs text-gray-400 font-bold",
+                ),
+                rx.el.span(
+                    run.session_id,
+                    class_name="font-mono text-xs font-bold text-black uppercase bg-insight px-1.5 py-0.5",
+                ),
+                class_name="flex justify-between items-center w-full mb-1",
+            ),
+            rx.el.p(
+                run.preview,
+                class_name="font-typewriter text-xs text-gray-700 leading-relaxed text-left",
+            ),
+            rx.el.div(
+                rx.el.button(
+                    "[ Load ]",
+                    on_click=State.load_history_item(run.id),
+                    class_name="font-mono text-[10px] uppercase tracking-wider text-black hover:underline cursor-pointer mr-3",
+                ),
+                rx.el.button(
+                    "[ Edit ]",
+                    on_click=State.edit_history_item(run.id),
+                    class_name="font-mono text-[10px] uppercase tracking-wider text-black hover:underline cursor-pointer",
+                ),
+                class_name="flex gap-2 mt-2 justify-end border-t border-gray-100 pt-2",
+            ),
+            class_name="p-4 border-2 border-black hover:bg-gray-50 transition-colors",
+        ),
+        class_name="mb-4",
+    )
+
+
+def render_history() -> rx.Component:
+    return rx.el.div(
+        rx.el.header(
+            rx.el.div(
+                rx.el.h2(
+                    "History_",
+                    class_name="text-base font-typewriter font-bold tracking-tight leading-none",
+                ),
+                class_name="flex flex-col gap-1",
+            ),
+            rx.el.div(
+                rx.el.button(
+                    "[ Close ]",
+                    on_click=State.close_history,
+                    class_name="font-mono text-[10px] uppercase tracking-widest hover:text-gray-500 transition-colors cursor-pointer",
+                ),
+                class_name="flex gap-2"
+            ),
+            class_name="flex justify-between items-end pb-3 border-b-2 border-black",
+        ),
+        rx.el.div(
+            rx.cond(
+                State.history_list,
+                rx.el.div(
+                    rx.foreach(State.history_list, _history_card),
+                    class_name="flex flex-col",
+                ),
+                rx.el.div(
+                    "No deconstruction history found.",
+                    class_name="font-mono text-xs text-gray-400 py-8 text-center",
+                ),
+            ),
+            class_name="flex-grow min-h-0 overflow-y-auto custom-scrollbar pr-1 pb-4",
         ),
         class_name="sheet-flow",
     )

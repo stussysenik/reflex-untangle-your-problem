@@ -70,6 +70,7 @@ def _stage_view() -> rx.Component:
                     ("compose", c.render_compose()),
                     ("working", c.render_working()),
                     ("error", c.render_error()),
+                    ("history", c.render_history()),
                     c.render_brief(),
                 ),
                 key=State.panel,

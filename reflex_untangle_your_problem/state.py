@@ -30,6 +30,7 @@ PANEL_LABEL = {
     "itinerary": "Itinerary",
     "source": "Source",
     "error": "Error",
+    "history": "History",
 }
 
 
@@ -62,6 +63,16 @@ class Chunk:
     kind: str = "normal"  # "normal" | "highlight"
     item_index: int = 0
     item_id: str = ""
+
+
+@dataclass
+class HistoryEntry:
+    """A record in the historical log of deconstruction runs."""
+
+    id: int = 0
+    timestamp_str: str = ""
+    session_id: str = ""
+    preview: str = ""
 
 
 def _find_trigger(haystack: str, needle: str) -> tuple[int, int] | None:
@@ -108,6 +119,8 @@ class State(rx.State):
     events: list[EventRow] = []
     beat: str = ""  # analyzing | structuring | personalizing | done
 
+    history_list: list[HistoryEntry] = []
+
     # -------------------------------------------------------------- derived ---
 
     @rx.var
@@ -134,6 +147,8 @@ class State(rx.State):
             return ["working"]
         if self.phase == "error":
             return ["error"]
+        if self.phase == "history":
+            return ["history"]
         return ["brief", "compose"]
 
     @rx.var
@@ -243,6 +258,78 @@ class State(rx.State):
         """Source-trace hover — only traced spans set the active item."""
         if item_id:
             self.active_item_id = item_id
+            return rx.call_script(
+                f"const el = document.getElementById('{item_id}'); if (el) el.scrollIntoView({{ behavior: 'smooth', block: 'nearest' }});"
+            )
+
+    @rx.event
+    def goto_history(self):
+        """Transition to the history view after loading runs from DB."""
+        from .database import get_all_runs
+        runs = get_all_runs()
+        self.history_list = []
+        for r in runs:
+            t_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(r["timestamp"]))
+            preview = r["brain_dump"][:60] + "..." if len(r["brain_dump"]) > 60 else r["brain_dump"]
+            self.history_list.append(
+                HistoryEntry(
+                    id=r["id"],
+                    timestamp_str=t_str,
+                    session_id=r["session_id"],
+                    preview=preview,
+                )
+            )
+        self.phase = "history"
+        self.fold = 0
+
+    @rx.event
+    def close_history(self):
+        """Go back to success or compose view."""
+        if self.items:
+            self.phase = "success"
+            self.fold = 0
+        else:
+            self.phase = "idle"
+            self.fold = 1
+
+    @rx.event
+    def load_history_item(self, entry_id: int):
+        """Load a historical run's data and view the itinerary."""
+        from .database import get_run_by_id
+        entry = get_run_by_id(entry_id)
+        if entry:
+            menu_data = json.loads(entry["menu_json"])
+            self.brain_dump = entry["brain_dump"]
+            self.session_id = entry["session_id"]
+            self.items = [
+                Item(
+                    id=f"item-{i}",
+                    dish_name=it.get("dishName", it.get("dish_name", "")),
+                    quantity=it.get("quantity", ""),
+                    source_trigger=it.get("sourceTrigger", it.get("source_trigger", "")),
+                    expert_advice=it.get("expertAdvice", it.get("expert_advice", "")),
+                )
+                for i, it in enumerate(menu_data["items"])
+            ]
+            signals = menu_data["signals"]
+            self.mood = signals.get("mood", "neutral")
+            self.energy = signals.get("energy", "medium")
+            self.domain = signals.get("domain", "mixed")
+            self.language = signals.get("language", "en")
+            
+            self.active_item_id = ""
+            self.phase = "success"
+            self.fold = 0
+
+    @rx.event
+    def edit_history_item(self, entry_id: int):
+        """Load a historical run's query into the composer to edit it."""
+        from .database import get_run_by_id
+        entry = get_run_by_id(entry_id)
+        if entry:
+            self.brain_dump = entry["brain_dump"]
+            self.phase = "idle"
+            self.fold = 1
 
     @rx.event
     def start_over(self):
@@ -380,3 +467,22 @@ class State(rx.State):
             self.header_color = session_color()
             self.active_item_id = ""
             self.phase = "success"
+
+            # Save run to SQLite database
+            from .database import save_run
+            items_dict = [
+                {
+                    "dishName": it.dish_name,
+                    "quantity": it.quantity,
+                    "sourceTrigger": it.source_trigger,
+                    "expertAdvice": it.expert_advice,
+                }
+                for it in self.items
+            ]
+            signals_dict = {
+                "mood": self.mood,
+                "energy": self.energy,
+                "domain": self.domain,
+                "language": self.language,
+            }
+            save_run(self.session_id, self.brain_dump, items_dict, signals_dict)
