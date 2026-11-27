@@ -1,105 +1,31 @@
 # Untangle Your Problem
 
-A [Reflex](https://reflex.dev) (full-stack Python) port of the original React app.
-It takes a tangled problem you type in and uses Cerebras (Llama 3.3 70B) to
-break it down into clear, actionable steps.
+A tangled paragraph goes in; an ordered list of actions comes out.
 
-## Prerequisites
+**Reviewed 2026-11-27** · 2026-07-01 → 2026-07-19 · 10 commits
 
-- **Python 3.12** (the checked-in `.venv` points at `3.12.1` via pyenv)
-- An **Cerebras API key** (`api.cerebras.ai`)
-- **Node.js** — Reflex installs/manages a frontend toolchain on first run
+- **What it is** — A Reflex port of a React app that asks Cerebras Llama 3.3 70B to break a problem into steps.
+- **Focus** — Getting usable structured answers from a model call without a fragile parsing layer.
+- **Learning outcome** — Type a messy problem and read a clean step list, with generation that survives brief API failures.
+- **Innovation** — Model output is coerced to deterministic JSON and stripped of formatting wrappers, letting a plain Reflex state handler consume it directly.
+- **Build** — 18 days, 10 commits
 
-## 1. Set up the environment
+## Screenshots / evidence
 
-A virtual environment already exists at `.venv`. If it's present, just activate it:
+No captured visual surface — a single-prompt app with no screenshots committed.
+
+## Run
 
 ```bash
 source .venv/bin/activate
-```
-
-If you're setting up from scratch (no `.venv`, or on another machine):
-
-```bash
 python3.12 -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-`requirements.txt` pins the stack:
-
-```
-reflex==0.9.6.post1
-httpx>=0.28
-pydantic>=2.10
-python-dotenv>=1.0
-```
-
-## 2. Configure the API key
-
-Credentials are read from `.env.local` at the project root (loaded automatically
-by `generate.py` via `python-dotenv`). Create it if it doesn't exist:
-
-```bash
-# .env.local
-CEREBRAS_API_KEY=csk-your-key-here
-```
-
-Ensure you have `CEREBRAS_API_KEY` set.
-Without a valid key the UI loads but generation requests will fail.
-
-## 3. Run the app
-
-From the project root, with the venv active:
-
-```bash
 reflex run
-```
-
-Or without activating the venv, call the binary directly:
-
-```bash
 .venv/bin/reflex run
 ```
 
-First launch compiles the frontend and installs its dependencies, so give it a
-minute. Once it's up:
+## Details
 
-- **Frontend (the UI):** http://localhost:3000
-- **Backend (state/API):** http://localhost:8000
-
-Reflex hot-reloads on save — edit a `.py` file and the browser refreshes.
-
-### Useful variants
-
-```bash
-reflex run --env prod          # production build
-reflex run --frontend-port 3001 --backend-port 8001   # custom ports
-reflex run --loglevel debug    # verbose logs for debugging
-```
-
-## Project layout
-
-```
-rxconfig.py                              # Reflex config (app name, Tailwind theme, plugins)
-requirements.txt                         # Python deps
-.env.local                               # Cerebras API key (not committed)
-reflex_untangle_your_problem/
-  reflex_untangle_your_problem.py        # app entry / page composition
-  components.py                           # UI components
-  state.py                               # rx.State — app state & event handlers
-  generate.py                            # Cerebras client (httpx, retry/backoff)
-  creative.py                            # creative-mode prompt logic
-  schema.py                              # typed data models
-```
-
-## Troubleshooting
-
-- **`reflex: command not found`** — the venv isn't active. Use `source .venv/bin/activate`
-  or call `.venv/bin/reflex` directly.
-- **Generation returns nothing / 401** — check `.env.local` has a valid key.
-- **503 from API** — the model can be briefly unavailable; the client already
-  retries with backoff (`MAX_ATTEMPTS = 3`), so retry the request.
-- **Stale frontend / weird build state** — stop the server, delete the `.web`
-  build cache, and run again: `rm -rf .web && reflex run`.
-- **Port already in use** — pass `--frontend-port` / `--backend-port` to move off 3000/8000.
+- `CEREBRAS_API_KEY` lives in `.env.local`; the UI loads without it but generation fails.
+- The client retries 503s with backoff, `MAX_ATTEMPTS = 3`; `creative.py` holds the alternate prompt logic.
+- A stale frontend is fixed by `rm -rf .web && reflex run`; ports move with `--frontend-port` / `--backend-port`.
